@@ -1449,7 +1449,7 @@ export class DashboardComponent implements OnInit{
                 || (this.activeMenu === 'rechercher' && this.rechercheEffectuee)
                 || (this.activeMenu === 'version' && !this.selectedFicheVersion);
         }
-        return ['', 'archiver', 'valider', 'approuver',
+        return ['', 'soumettre', 'archiver', 'valider', 'approuver',
             'exporter', 'selectionner', 'consulter'].includes(this.activeMenu)
             || (this.activeMenu === 'rechercher' && this.rechercheEffectuee)
             || (this.activeMenu === 'modifier' && !this.ficheToEdit)
