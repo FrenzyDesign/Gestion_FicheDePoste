@@ -11,3 +11,10 @@ logs/
 **/.angular/
 **/node_modules/
 desktop.ini
+
+# Resultats des scripts locaux
+mise_a_jour_resultat.txt
+emails_resultat.txt
+Mise_a_jour.bat
+Emails_bhs.bat
+Synchroniser.bat

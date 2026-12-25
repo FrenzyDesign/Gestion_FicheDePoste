@@ -78,6 +78,7 @@ async function menu(page, libelle) {
     });
     await etape('creation', async () => { await menu(page, 'Créer une fiche'); await photo(page, '04_formulaire_creation.png'); });
     await etape('recherche', async () => { await menu(page, 'Rechercher'); await photo(page, '05_recherche.png'); });
+    await etape('soumettre', async () => { await menu(page, 'Soumettre'); await photo(page, '13_rh_soumettre.png'); });
     await etape('theme', async () => {
       await page.goto(URL_APP + '/dashboard', { waitUntil: 'networkidle' }); await pause(1200);
       await page.click('.theme-btn'); await photo(page, '06_theme_sombre.png'); await page.click('.theme-btn');
@@ -88,6 +89,13 @@ async function menu(page, libelle) {
   await etape('mobile', async () => {
     const { ctx, page } = await connexion(browser, 'RH', { width: 390, height: 844 });
     await photo(page, '11_affichage_mobile.png');
+    await ctx.close();
+  });
+
+  // Accueil du Manager : bandeau des fiches soumises qui attendent sa decision
+  await etape('MANAGER accueil', async () => {
+    const { ctx, page } = await connexion(browser, 'MANAGER');
+    await photo(page, '14_manager_alertes.png');
     await ctx.close();
   });
 
@@ -107,6 +115,7 @@ async function menu(page, libelle) {
   await etape('ADMIN', async () => {
     const { ctx, page } = await connexion(browser, 'ADMIN');
     await photo(page, '10_admin_utilisateurs.png');
+    await etape('desactivation', async () => { await menu(page, 'Désactiver / réactiver'); await photo(page, '15_admin_desactivation.png'); });
     await ctx.close();
   });
 
