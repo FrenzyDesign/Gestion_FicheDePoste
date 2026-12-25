@@ -1,0 +1,13 @@
+# Secrets : ne jamais publier
+comptes_captures.json
+*.sql.local
+.env
+
+# Fichiers générés
+logs/
+**/hs_err_pid*.log
+**/target/
+**/dist/
+**/.angular/
+**/node_modules/
+desktop.ini

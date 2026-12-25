@@ -143,8 +143,59 @@ class FichePosteServiceImplTest {
     // ---------- Workflow ----------
 
     @Test
+    void soumettre_unBrouillon_lePasseEnSoumise_etEffaceLAncienMotif() {
+        FichePoste fiche = ficheExistante(StatutFiche.BROUILLON, 2);
+        fiche.setMotif_refus("Préciser les KPI");
+        autoriser(rh, "SUBMIT_FICHE");
+
+        FichePoste resultat = service.soumettreFiche(1, rh);
+
+        assertEquals(StatutFiche.SOUMISE, resultat.getStatutFiche());
+        assertNull(resultat.getMotif_refus());
+        verify(auditService).logAction(eq(AuditAction.SUBMIT_FICHE), eq(fiche), anyString());
+    }
+
+    @Test
+    void soumettre_uneFicheDejaSoumise_estRefuse() {
+        ficheExistante(StatutFiche.SOUMISE, 1);
+        autoriser(rh, "SUBMIT_FICHE");
+
+        assertThrows(BusinessRuleException.class, () -> service.soumettreFiche(1, rh));
+    }
+
+    @Test
+    void soumettre_sansDroit_estRefuse() {
+        assertThrows(ForbiddenOperationException.class, () -> service.soumettreFiche(1, manager));
+    }
+
+    @Test
+    void valider_unBrouillonNonSoumis_estRefuse() {
+        ficheExistante(StatutFiche.BROUILLON, 1);
+        autoriser(manager, "VALIDATE_FICHE");
+
+        assertThrows(BusinessRuleException.class, () -> service.validatedFiche(1, manager));
+    }
+
+    @Test
+    void modifier_uneFicheSoumise_estInterdite() {
+        ficheExistante(StatutFiche.SOUMISE, 1);
+        autoriser(rh, "EDIT_FICHE");
+
+        assertThrows(BusinessRuleException.class, () -> service.update(1, requete("Autre", null), rh));
+    }
+
+    @Test
+    void modifier_avecUneVersionPerimee_estRefuse() {
+        ficheExistante(StatutFiche.BROUILLON, 3);
+        autoriser(rh, "EDIT_FICHE");
+
+        // L'utilisateur a ouvert la version 2 ; un collègue a enregistré la version 3 entre-temps
+        assertThrows(BusinessRuleException.class, () -> service.update(1, requete("Autre", null), rh, 2));
+    }
+
+    @Test
     void valider_fait_passerLaFicheEnValidation() {
-        FichePoste fiche = ficheExistante(StatutFiche.BROUILLON, 1);
+        FichePoste fiche = ficheExistante(StatutFiche.SOUMISE, 1);
         autoriser(manager, "VALIDATE_FICHE");
 
         FichePoste resultat = service.validatedFiche(1, manager);
@@ -156,7 +207,7 @@ class FichePosteServiceImplTest {
 
     @Test
     void valider_parLeCreateurDeLaFiche_estRefuse() {
-        ficheExistante(StatutFiche.BROUILLON, 1);
+        ficheExistante(StatutFiche.SOUMISE, 1);
         autoriser(rh, "VALIDATE_FICHE");
 
         assertThrows(BusinessRuleException.class, () -> service.validatedFiche(1, rh));
@@ -207,8 +258,8 @@ class FichePosteServiceImplTest {
     }
 
     @Test
-    void refuser_parLeManagerUneFicheEnBrouillon_passeEnRefusee() {
-        ficheExistante(StatutFiche.BROUILLON, 1);
+    void refuser_parLeManagerUneFicheSoumise_passeEnRefusee() {
+        ficheExistante(StatutFiche.SOUMISE, 1);
         autoriser(manager, "REJECT_FICHE", "VALIDATE_FICHE");
 
         FichePoste resultat = service.refuserFiche(1, "Préciser les KPI", manager);

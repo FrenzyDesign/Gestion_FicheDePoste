@@ -44,6 +44,7 @@ const CONFIRMATION_VIDE: ConfirmationConfig = {
 const ALL_MENU_ITEMS: MenuItem[] = [
     {id: 'creer', label: 'Créer une fiche', icon: 'pencil', permission: 'CREATE_FICHE'},
     {id: 'modifier', label: 'Modifier une fiche', icon: 'modify', permission: 'EDIT_FICHE'},
+    {id: 'soumettre', label: 'Soumettre', icon: 'validation', permission: 'SUBMIT_FICHE'},
     {id: 'archiver', label: 'Archiver', icon: 'file-storage', permission: 'ARCHIVE_FICHE'},
     {id: 'valider', label: 'Valider', icon: 'validation', permission: 'VALIDATE_FICHE'},
     {id: 'approuver', label: 'Approuver', icon: 'approve', permission: 'APPROVE_FICHE'},
@@ -55,7 +56,7 @@ const ALL_MENU_ITEMS: MenuItem[] = [
     {id: 'creer-user', label: 'Créer utilisateur', icon: 'add-user', permission: 'MANAGE_USERS'},
     {id: 'modifier-user', label: 'Modifier utilisateur', icon: 'modify-user', permission: 'MANAGE_USERS'},
     {id: 'password-user', label: 'Mot de passe', icon: 'password', permission: 'MANAGE_USERS'},
-    {id: 'supprimer', label: 'Supprimer', icon: 'delete-user', permission: 'MANAGE_USERS'},
+    {id: 'supprimer', label: 'Désactiver / réactiver', icon: 'delete-user', permission: 'MANAGE_USERS'},
     {id: 'assigner', label: 'Assigner un rôle', icon: 'assigner', permission: 'ASSIGN_ROLE'},
     {id: 'retirer-role', label: 'Retirer un rôle', icon: 'deassigner', permission: 'ASSIGN_ROLE'},
     {id: 'selectionner', label: 'Sélectionner', icon: 'check', permission: 'VIEW_FICHE', bottom: true},
@@ -82,6 +83,10 @@ const CHAMPS_VERSION: [string, string][] = [
     ['kpis', 'Indicateurs de performance (KPI)'],
     ['risques', 'Risques liés au poste'],
 ];
+
+
+//Mot de passe : au moins une lettre et un chiffre (8 caractères minimum, vérifiés aussi par le serveur)
+const MOT_DE_PASSE_ROBUSTE = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 
 @Component({
     selector: 'app-dashboard',
@@ -150,13 +155,14 @@ export class DashboardComponent implements OnInit{
     selectedFicheVersion: FichePoste | null = null;
     auditSearchForm!: FormGroup;
     auditActions = [
-        'CREATE_FICHE', 'EDIT_FICHE', 'VALIDATE_FICHE', 'APPROVE_FICHE', 'REJECT_FICHE',
+        'CREATE_FICHE', 'EDIT_FICHE', 'SUBMIT_FICHE', 'VALIDATE_FICHE', 'APPROVE_FICHE', 'REJECT_FICHE',
         'ARCHIVE_FICHE', 'EXPORT_PDF', 'EXPORT_EXCEL',
-        'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCESS_DENIED'
+        'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCESS_DENIED', 'USER_DISABLED', 'USER_ENABLED'
     ];
     readonly ACTION_LABELS: Record<string, string> = {
         'CREATE_FICHE': 'Création d\'une fiche', 
         'EDIT_FICHE': 'Modification d\'une fiche', 
+        'SUBMIT_FICHE': 'Soumission d\'une fiche',
         'VALIDATE_FICHE': 'Validation d\'une fiche', 
         'APPROVE_FICHE': 'Approbation d\'une fiche',
         'REJECT_FICHE': 'Refus d\'une fiche',
@@ -164,8 +170,10 @@ export class DashboardComponent implements OnInit{
         'EXPORT_PDF': 'Export PDF', 
         'EXPORT_EXCEL': 'Export Excel',
         'LOGIN_SUCCESS': 'Connexion réussie', 
-        'LOGIN_FAILED': 'Tentative de connexion échoué', 
+        'LOGIN_FAILED': 'Tentative de connexion échouée', 
         'ACCESS_DENIED': 'Accès refusé',
+        'USER_DISABLED': 'Désactivation d\'un compte',
+        'USER_ENABLED': 'Réactivation d\'un compte',
     }
     
     //Formulaires
@@ -178,7 +186,7 @@ export class DashboardComponent implements OnInit{
     formSoumis = false; //Déclenche l'affichage des erreurs de validation
 
     //Données
-    statutOptions = ['Brouillon', 'Refusée', 'En validation', 'Validée', 'Archivée'];
+    statutOptions = ['Brouillon', 'Soumise', 'Refusée', 'En validation', 'Validée', 'Archivée'];
     intitulesUniques: string[] = [];
     techniquesUniques: string[] = [];
     comportementalesUniques: string[] = [];
@@ -364,13 +372,19 @@ export class DashboardComponent implements OnInit{
                 //Seule une fiche validée peut être archivée (un brouillon se supprime)
                 this.appliquerFilterEtPaginer(this.fiches.filter(f => f.statut === 'Validée'));
                 break;
+            case 'soumettre':
+                this.isSelectionMode = true;
+                //Le RH soumet au manager les brouillons qu'il a terminés
+                this.appliquerFilterEtPaginer(this.fiches.filter(f => f.statut === 'Brouillon'));
+                break;
             case 'valider':
                 this.isSelectionMode = true;
-                this.appliquerFilterEtPaginer(this.fiches.filter(f => f.statut === 'Brouillon'));
+                //Le manager ne voit que les fiches soumises qu'il n'a pas créées
+                this.appliquerFilterEtPaginer(this.fichesAValider);
                 break;
             case 'approuver':
                 this.isSelectionMode = true;
-                this.appliquerFilterEtPaginer(this.fiches.filter(f => f.statut === 'En validation'));
+                this.appliquerFilterEtPaginer(this.fichesAApprouver);
                 break;
             case 'rechercher':
                 this.searchForm.reset();
@@ -439,7 +453,7 @@ export class DashboardComponent implements OnInit{
         const timeout = setTimeout(() => {
             if (this.isLoadingFiches) {
                 this.isLoadingFiches = false;
-                this.erreurChargement = 'Impossible de charger les fiches. Vérifiez que le serveur Spring Boot est démarré sur le port 8080.';
+                this.erreurChargement = 'Le serveur est momentanément indisponible. Réessayez dans quelques instants ; si le problème persiste, contactez le support informatique.';
             }
         }, 15000);
         this.ficheSvc.getAllFiches().subscribe({
@@ -461,7 +475,7 @@ export class DashboardComponent implements OnInit{
             },
             error: () => {
                 clearTimeout(timeout);
-                this.erreurChargement = 'Impossible de charger les fiches. Vérifiez que le serveur Spring Boot est démarré sur le port 8080.';
+                this.erreurChargement = 'Le serveur est momentanément indisponible. Réessayez dans quelques instants ; si le problème persiste, contactez le support informatique.';
                 this.isLoadingFiches = false;
             }
         });
@@ -548,14 +562,15 @@ export class DashboardComponent implements OnInit{
             error: (e: HttpErrorResponse) => { erreurs.push(this.messageErreur(e, 'Opération impossible.')); fin(); }
         }));
     }
+    onSoumettre(): void { this.traiterSelection(id => this.ficheSvc.soumettreFiche(id), 'soumise(s) au manager'); }
     onValider(): void { this.traiterSelection(id => this.ficheSvc.validerFiche(id), 'validée(s)'); }
     onApprouver(): void { this.traiterSelection(id => this.ficheSvc.approuverFiche(id), 'approuvée(s)'); }
     onArchiver(): void { this.traiterSelection(id => this.ficheSvc.archiverFiche(id), 'archivée(s)'); }
 
-    //Refus avec motif obligatoire (manager sur un brouillon, Direction CH sur une fiche en validation)
+    //Refus avec motif obligatoire (manager sur une fiche soumise, Direction CH sur une fiche en validation)
     peutRefuser(f: FichePoste): boolean {
         return this.can('REJECT_FICHE')
-            && ((f.statut === 'Brouillon' && this.can('VALIDATE_FICHE'))
+            && ((f.statut === 'Soumise' && this.can('VALIDATE_FICHE'))
                 || (f.statut === 'En validation' && this.can('APPROVE_FICHE')));
     }
     get isRefusable(): boolean {
@@ -614,7 +629,7 @@ export class DashboardComponent implements OnInit{
 
     private configurerMotif(requis: boolean): void {
         const ctrl = this.ficheForm.get('motif_modification');
-        ctrl?.setValidators(requis ? [Validators.required, Validators.maxLength(500)] : [Validators.maxLength(500)]);
+        ctrl?.setValidators(requis ? [Validators.required, Validators.maxLength(255)] : [Validators.maxLength(255)]);
         ctrl?.updateValueAndValidity();
     }
     get motifRequis(): boolean { return this.ficheToEdit?.statut === 'Validée'; }
@@ -627,17 +642,17 @@ export class DashboardComponent implements OnInit{
             departement: ['', [Validators.required, Validators.maxLength(50)]],
             service: ['', Validators.maxLength(50)],
             rattachement_hierarchique: ['', Validators.maxLength(40)],
-            mission_principale: ['', Validators.required],
-            activites_detaillees: [''],
-            responsabilites: [''],
-            competences_techniques: [''],
-            competences_comportementales: [''],
-            niveau_etudes: ['', Validators.maxLength(100)],
-            experience_minimale: ['', Validators.maxLength(100)],
-            certifications: [''],
-            kpis: [''],
-            risques: [''],
-            motif_modification: ['', Validators.maxLength(500)]
+            mission_principale: ['', [Validators.required, Validators.maxLength(500)]],
+            activites_detaillees: ['', Validators.maxLength(1000)],
+            responsabilites: ['', Validators.maxLength(1000)],
+            competences_techniques: ['', Validators.maxLength(1000)],
+            competences_comportementales: ['', Validators.maxLength(1000)],
+            niveau_etudes: ['', Validators.maxLength(50)],
+            experience_minimale: ['', Validators.maxLength(50)],
+            certifications: ['', Validators.maxLength(255)],
+            kpis: ['', Validators.maxLength(255)],
+            risques: ['', Validators.maxLength(255)],
+            motif_modification: ['', Validators.maxLength(255)]
         });
         this.searchForm = this.fb.group({
             intitulePoste: [''],
@@ -648,16 +663,16 @@ export class DashboardComponent implements OnInit{
             competencesComportementales: ['']
         });
         this.userForm = this.fb.group({
-            username: ['', Validators.required],
-            email: ['', [Validators.required, Validators.email]],
-            password: ['', [Validators.required,Validators.minLength(6)]] 
+            username: ['', [Validators.required, Validators.maxLength(30)]],
+            email: ['', [Validators.required, Validators.email, Validators.maxLength(50)]],
+            password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(MOT_DE_PASSE_ROBUSTE)]] 
         });
         this.modifierUserForm = this.fb.group({
-            username: ['', Validators.required],
-            email: ['', [Validators.required, Validators.email]],
+            username: ['', [Validators.required, Validators.maxLength(30)]],
+            email: ['', [Validators.required, Validators.email, Validators.maxLength(50)]],
         });
         this.passwordUserForm = this.fb.group({
-            newPassword: ['', [Validators.required,Validators.minLength(6)]], 
+            newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(MOT_DE_PASSE_ROBUSTE)]], 
             confirmPassword: ['', [Validators.required]] 
         }, {validators: this.passwordsMatchValidator});
         this.auditSearchForm = this.fb.group({
@@ -722,7 +737,7 @@ export class DashboardComponent implements OnInit{
         data.motif_modification = (data.motif_modification ?? '').trim() || null;
         const cible = this.ficheToEdit;
         if (cible) {
-            this.ficheSvc.updateFiche(cible.fiche_id, data).subscribe({
+            this.ficheSvc.updateFiche(cible.fiche_id, data, cible.version).subscribe({
                 next: maj => {
                     this.showAlert(maj.version === cible.version
                         ? 'Aucune modification détectée : aucune nouvelle version créée.'
@@ -757,6 +772,7 @@ export class DashboardComponent implements OnInit{
                 critere[k] = raw[k];
             }
         });
+        this.derniersCriteres = critere;
         this.ficheSvc.searchFiches(critere as any).subscribe({
             next: results => {
                 this.appliquerFilterEtPaginer(results);
@@ -874,7 +890,88 @@ export class DashboardComponent implements OnInit{
 
     // Journal principal (accueil AUDIT) — TOUS les logs, aucun filtre appliqué
     get auditLogsFiltres(): AuditEntry[] {
-        return this.auditLogs;
+        return this.filtreAlerteAudit ?? this.auditLogs;
+    }
+
+    // ================= Alertes selon le rôle =================
+    //Fiches qui attendent une décision de l'utilisateur connecté
+    private estMoi(idUtilisateur?: number | null): boolean {
+        return idUtilisateur != null && idUtilisateur === this.currentUser?.id;
+    }
+    get fichesAValider(): FichePoste[] {
+        return this.fiches.filter(f => f.statut === 'Soumise' && !this.estMoi(f.createurId));
+    }
+    get fichesAApprouver(): FichePoste[] {
+        return this.fiches.filter(f => f.statut === 'En validation'
+            && !this.estMoi(f.createurId) && !this.estMoi(f.validateurId));
+    }
+    get fichesRefuseesAReprendre(): FichePoste[] {
+        return this.fiches.filter(f => f.statut === 'Refusée');
+    }
+    get alertesFiches(): { texte: string; nombre: number; ouvrir: () => void }[] {
+        const alertes: { texte: string; nombre: number; ouvrir: () => void }[] = [];
+        if (this.activeRole === 'RH' && this.fichesRefuseesAReprendre.length) {
+            alertes.push({ nombre: this.fichesRefuseesAReprendre.length,
+                texte: 'fiche(s) refusée(s) à reprendre : consultez le motif, corrigez puis soumettez de nouveau.',
+                ouvrir: () => { this.activeMenu = 'modifier'; this.appliquerFilterEtPaginer(this.fichesRefuseesAReprendre); } });
+        }
+        if (this.activeRole === 'MANAGER' && this.fichesAValider.length) {
+            alertes.push({ nombre: this.fichesAValider.length, texte: 'fiche(s) soumise(s) en attente de votre validation.',
+                ouvrir: () => this.onMenuClick('valider') });
+        }
+        if (this.activeRole === 'DCH' && this.fichesAApprouver.length) {
+            alertes.push({ nombre: this.fichesAApprouver.length, texte: 'fiche(s) en attente de votre approbation.',
+                ouvrir: () => this.onMenuClick('approuver') });
+        }
+        return alertes;
+    }
+
+    //Alertes de sécurité de l'Auditeur, calculées à partir du journal d'audit (règles simples et vérifiables)
+    static readonly SEUIL_ECHECS = 3;            //échecs de connexion sur un même compte en 15 minutes
+    static readonly SEUIL_EXPORTS = 5;           //exports par une même personne dans la journée
+    filtreAlerteAudit: AuditEntry[] | null = null;
+    titreAlerteAudit = '';
+    get alertesSecurite(): { texte: string; entrees: AuditEntry[] }[] {
+        const alertes: { texte: string; entrees: AuditEntry[] }[] = [];
+        const depuis24h = Date.now() - 24 * 3600 * 1000;
+        const recents = this.auditLogs.filter(l => new Date(l.dateAction).getTime() >= depuis24h);
+
+        const refus = recents.filter(l => l.action === 'ACCESS_DENIED');
+        if (refus.length) {
+            alertes.push({ texte: `${refus.length} accès refusé(s) au cours des dernières 24 heures`, entrees: refus });
+        }
+
+        const echecs = recents.filter(l => l.action === 'LOGIN_FAILED');
+        const parCompte = this.grouper(echecs, l => l.userNom ?? 'adresse inconnue');
+        parCompte.forEach((liste, compte) => {
+            const dates = liste.map(l => new Date(l.dateAction).getTime()).sort((a, b) => a - b);
+            const rafale = dates.some((t, i) => i + DashboardComponent.SEUIL_ECHECS - 1 < dates.length
+                && dates[i + DashboardComponent.SEUIL_ECHECS - 1] - t <= 15 * 60 * 1000);
+            if (rafale) {
+                alertes.push({ texte: `${liste.length} échecs de connexion sur le compte « ${compte} »`, entrees: liste });
+            }
+        });
+
+        const exports = recents.filter(l => l.action === 'EXPORT_PDF' || l.action === 'EXPORT_EXCEL');
+        this.grouper(exports, l => l.userNom ?? '—').forEach((liste, auteur) => {
+            if (liste.length >= DashboardComponent.SEUIL_EXPORTS) {
+                alertes.push({ texte: `${liste.length} exports effectués par « ${auteur} » en 24 heures`, entrees: liste });
+            }
+        });
+        return alertes;
+    }
+    private grouper(liste: AuditEntry[], cle: (l: AuditEntry) => string): Map<string, AuditEntry[]> {
+        const m = new Map<string, AuditEntry[]>();
+        liste.forEach(l => m.set(cle(l), [...(m.get(cle(l)) ?? []), l]));
+        return m;
+    }
+    voirAlerteAudit(alerte: { texte: string; entrees: AuditEntry[] }): void {
+        this.filtreAlerteAudit = alerte.entrees;
+        this.titreAlerteAudit = alerte.texte;
+    }
+    effacerFiltreAudit(): void {
+        this.filtreAlerteAudit = null;
+        this.titreAlerteAudit = '';
     }
 
     // Historique (menu historique/version) — filtre par fiche ID indépendant
@@ -902,6 +999,12 @@ export class DashboardComponent implements OnInit{
     get isBrouillon(): boolean {
         return [...this.selectedFiches].every(id => 
             this.fichesFiltrees.find(x => x.fiche_id === id)?.statut === 'Brouillon'
+        );
+    }
+
+    get isSoumise(): boolean {
+        return [...this.selectedFiches].every(id =>
+            this.fichesFiltrees.find(x => x.fiche_id === id)?.statut === 'Soumise'
         );
     }
 
@@ -933,6 +1036,18 @@ export class DashboardComponent implements OnInit{
                 this.showAlert('PDF téléchargé.', 'success');
             },
             error: (e: HttpErrorResponse) => this.showAlert(this.messageErreur(e, 'Erreur lors de l\'export PDF.'), 'error')
+        });
+    }
+    //Export Excel filtré : résultats de la dernière recherche, ou un statut donné (ex. : fiches validées)
+    derniersCriteres: Record<string, string> | null = null;
+    exportExcelFiltre(criteres: Record<string, string>, nomFichier = 'fiches.xlsx'): void {
+        this.showAlert('Export Excel en cours...', 'success');
+        this.ficheSvc.exportExcelFiltre(criteres as any).subscribe({
+            next: blob => {
+                this.downloadBlob(blob, nomFichier);
+                this.showAlert('Excel téléchargé.', 'success');
+            },
+            error: (e: HttpErrorResponse) => this.showAlert(this.messageErreur(e, 'Erreur lors de l\'export Excel.'), 'error')
         });
     }
     exportExcel(): void{
@@ -1032,16 +1147,23 @@ export class DashboardComponent implements OnInit{
         }
     }
 
+    //Un compte n'est jamais supprimé (l'historique doit rester intact) : il est désactivé ou réactivé
+    get utilisateurSelectionne(): Utilisateur | undefined {
+        return this.utilisateurs.find(u => u.id === this.selectedUserId);
+    }
     onSupprimerUser(): void{
-        if(!this.selectedUserId) { this.showAlert('Sélectionnez au moins un utilisateur.', 'error'); return;}
-        if (this.selectedUserId === this.currentUser?.id) { this.showAlert('Vous ne pouvez pas supprimer votre propre compte.', 'error'); return; }
-        this.userSvc.delete(this.selectedUserId).subscribe({
+        const cible = this.utilisateurSelectionne;
+        if(!cible) { this.showAlert('Sélectionnez un utilisateur.', 'error'); return;}
+        if (cible.id === this.currentUser?.id) { this.showAlert('Vous ne pouvez pas désactiver votre propre compte.', 'error'); return; }
+        const actif = cible.actif !== false;
+        const requete = actif ? this.userSvc.desactiver(cible.id) : this.userSvc.reactiver(cible.id);
+        requete.subscribe({
             next:  () => {
-                this.showAlert('Utilisateur supprimé.', 'success'); 
+                this.showAlert(actif ? 'Compte désactivé.' : 'Compte réactivé.', 'success');
                 this.selectedUserId = null ;
                 this.loadUtilisateurs();
             },
-            error: (e: HttpErrorResponse) => this.showAlert(this.messageErreur(e, 'Erreur lors de la suppression de l\'utilisateur.'), 'error')
+            error: (e: HttpErrorResponse) => this.showAlert(this.messageErreur(e, 'Erreur lors de la mise à jour du compte.'), 'error')
         });
     }
 
@@ -1152,6 +1274,20 @@ export class DashboardComponent implements OnInit{
                     action: () => this.onArchiver()
                 };
                 break;
+            case 'soumettre':
+                this.confirmation = {visible: true, type: 'success',
+                    titre: 'Soumettre les fiches', message: 'Elles seront transmises au manager (statut "Soumise") et ne seront plus modifiables pendant le contrôle.',
+                    details: `${nb} fiche(s) sélectionnées(s)`, labelOk: 'Soumettre',
+                    action: () => this.onSoumettre()
+                };
+                break;
+            case 'soumettre-fiche':
+                this.confirmation = {visible: true, type: 'success',
+                    titre: 'Soumettre la fiche', message: 'Elle sera transmise au manager (statut "Soumise").',
+                    details: label, labelOk: 'Soumettre',
+                    action: () => { this.selectedFiches.add(fiche!.fiche_id); this.closeDetail(); this.onSoumettre(); }
+                };
+                break;
             case 'valider':
                 this.confirmation = {visible: true, type: 'success',
                     titre: 'Valider les fiches', message: 'Elles passeront au statut "En validation".',
@@ -1189,12 +1325,15 @@ export class DashboardComponent implements OnInit{
                 };
                 break;
             case 'supprimer-user':
-                const userASuppr = this.utilisateurs.find(u => u.id === this.selectedUserId);
-                this.confirmation = {visible: true, type: 'danger',
-                    titre: 'Supprimer l\'utilisateur',
-                    message: 'Cette action est irréversible. L\'utilisateur sera définitivement supprimé.',
-                    details: userASuppr ? `${userASuppr.username} (${userASuppr.email})` : '',
-                    labelOk: 'Supprimer',
+                const userCible = this.utilisateurSelectionne;
+                const desactivation = userCible?.actif !== false;
+                this.confirmation = {visible: true, type: desactivation ? 'danger' : 'success',
+                    titre: desactivation ? 'Désactiver le compte' : 'Réactiver le compte',
+                    message: desactivation
+                        ? 'L\'utilisateur ne pourra plus se connecter. Son historique (fiches, versions, audit) est conservé.'
+                        : 'L\'utilisateur pourra de nouveau se connecter.',
+                    details: userCible ? `${userCible.username} (${userCible.email})` : '',
+                    labelOk: desactivation ? 'Désactiver' : 'Réactiver',
                     action: () => this.onSupprimerUser()
                 };
                 break;
@@ -1256,7 +1395,7 @@ export class DashboardComponent implements OnInit{
 
     //Message d'erreur renvoyé par l'API (format ApiError), sinon message par défaut
     messageErreur(e: HttpErrorResponse, defaut: string): string {
-        if (e?.status === 0) return 'Serveur injoignable. Vérifiez que le backend est démarré.';
+        if (e?.status === 0) return 'Le serveur est momentanément indisponible. Réessayez plus tard ou contactez le support informatique.';
         const corps = e?.error;
         if (corps && typeof corps === 'object') {
             const details = corps.details ? Object.values(corps.details as Record<string, string>).join(' ') : '';
@@ -1280,6 +1419,7 @@ export class DashboardComponent implements OnInit{
     getStatutClass(statut: string): string {
         const map: Record<string, string> = {
             'Brouillon': 'statut-brouillon',
+            'Soumise': 'statut-soumise',
             'Refusée': 'statut-refusee',
             'En validation': 'statut-en-validation',
             'Validée': 'statut-validee',

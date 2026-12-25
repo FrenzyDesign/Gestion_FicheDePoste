@@ -30,6 +30,10 @@ public class Utilisateur {
 
     @Column(name = "updated_at")
     private LocalDateTime updated_at;
+
+    // Un compte n'est jamais supprimé : il est désactivé, ce qui conserve l'historique (fiches, versions, audit)
+    @Column(name = "actif", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    private boolean actif = true;
     //Relation ManyToMany (user_role)
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
@@ -83,6 +87,14 @@ public class Utilisateur {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public boolean isActif() {
+        return actif;
+    }
+
+    public void setActif(boolean actif) {
+        this.actif = actif;
     }
 
     public String getPassword() {

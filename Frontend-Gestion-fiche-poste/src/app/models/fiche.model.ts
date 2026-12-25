@@ -1,4 +1,4 @@
-export type StatusFiche = 'Brouillon' | 'Refusée' | 'En validation' | 'Validée' | 'Archivée';
+export type StatusFiche = 'Brouillon' | 'Soumise' | 'Refusée' | 'En validation' | 'Validée' | 'Archivée';
 
 export type RoleApp = 'RH' | 'MANAGER' | 'DCH' | 'AGENT' | 'AUDIT' | 'ADMIN';
 
@@ -14,6 +14,7 @@ export const ROLE_LABELS: Record<RoleApp, string> = {
 export type Permission =
     | 'CREATE_FICHE'
     | 'EDIT_FICHE'
+    | 'SUBMIT_FICHE'
     | 'ARCHIVE_FICHE'
     | 'VALIDATE_FICHE'
     | 'APPROVE_FICHE'
@@ -32,6 +33,7 @@ export const PERMISSIONS_BY_ROLE: Record<RoleApp, Permission[]> = {
     'RH': [
         'CREATE_FICHE',
         'EDIT_FICHE',
+        'SUBMIT_FICHE',
         'ARCHIVE_FICHE',
         'VIEW_FICHE',
         'VIEW_VERSIONS',
@@ -96,6 +98,8 @@ export interface FichePoste {
     createurNom?: string;
     validateurNom?: string;
     approbateurNom?: string;
+    createurId?: number;
+    validateurId?: number;
 }
 
 export interface AuditEntry {

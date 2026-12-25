@@ -75,8 +75,19 @@ public class FichePosteServiceImpl implements FichePosteService {
     // ================= Modification =================
     @Override
     public FichePoste update(Integer ficheId, FichePosteRequest request, Utilisateur user) {
+        return update(ficheId, request, user, null);
+    }
+
+    @Override
+    public FichePoste update(Integer ficheId, FichePosteRequest request, Utilisateur user, Integer versionAttendue) {
         requirePermission(user, "EDIT_FICHE", "modifier une fiche");
         FichePoste fiche = trouver(ficheId);
+
+        // Modifications simultanées : la fiche a changé depuis que l'utilisateur l'a ouverte
+        if (versionAttendue != null && !versionAttendue.equals(fiche.getVersion())) {
+            throw new BusinessRuleException("La fiche a été modifiée par un autre utilisateur (version "
+                    + fiche.getVersion() + "). Rechargez-la avant de la modifier.");
+        }
 
         StatutFiche avant = fiche.getStatutFiche();
         if (avant != StatutFiche.BROUILLON && avant != StatutFiche.VALIDEE && avant != StatutFiche.REFUSEE) {
@@ -103,7 +114,7 @@ public class FichePosteServiceImpl implements FichePosteService {
             fiche.setValidateur(null);
             fiche.setApprobateur(null);
         } else if (avant == StatutFiche.REFUSEE) {
-            // Reprise après refus : Brouillon (le motif de refus reste affiché jusqu'à la prochaine soumission)
+            // Reprise après refus : Brouillon (le motif de refus reste affiché jusqu'à la nouvelle soumission)
             fiche.setStatutFiche(StatutFiche.BROUILLON);
             fiche.setValidateur(null);
             fiche.setApprobateur(null);
@@ -123,14 +134,28 @@ public class FichePosteServiceImpl implements FichePosteService {
     }
 
     // ================= Workflow =================
-    // Brouillon --(manager)--> En validation --(Direction CH)--> Validée --(RH)--> Archivée
-    // Refus : Brouillon (manager) ou En validation (Direction CH) -> Refusée avec motif ; le RH la reprend -> Brouillon
+    // Brouillon --(RH)--> Soumise --(manager)--> En validation --(Direction CH)--> Validée --(RH)--> Archivée
+    // Refus : Soumise (manager) ou En validation (Direction CH) -> Refusée avec motif ; le RH la reprend -> Brouillon
+
+    @Override
+    public FichePoste soumettreFiche(Integer ficheId, Utilisateur user) {
+        requirePermission(user, "SUBMIT_FICHE", "soumettre une fiche");
+        FichePoste fiche = trouver(ficheId);
+        verifierTransition(fiche, StatutFiche.SOUMISE, "Seules les fiches en Brouillon peuvent être soumises");
+        fiche.setStatutFiche(StatutFiche.SOUMISE);
+        fiche.setMotif_refus(null); // le motif d'un refus précédent a été traité par la nouvelle version
+        fiche.setUpdated_at(LocalDateTime.now());
+
+        FichePoste saved = fichePosteRepository.save(fiche);
+        auditService.logAction(AuditAction.SUBMIT_FICHE, saved, "Soumise par : " + user.getUsername());
+        return saved;
+    }
 
     @Override
     public FichePoste validatedFiche(Integer ficheId, Utilisateur user) {
         requirePermission(user, "VALIDATE_FICHE", "valider une fiche");
         FichePoste fiche = trouver(ficheId);
-        verifierTransition(fiche, StatutFiche.EN_VALIDATION, "Seules les fiches en Brouillon peuvent être validées");
+        verifierTransition(fiche, StatutFiche.EN_VALIDATION, "Seules les fiches soumises peuvent être validées");
         if (memeUtilisateur(fiche.getCreateur(), user)) {
             throw new BusinessRuleException("Le validateur ne peut pas être le créateur de la fiche.");
         }
@@ -170,13 +195,13 @@ public class FichePosteServiceImpl implements FichePosteService {
         StatutFiche statut = fiche.getStatutFiche();
 
         // Chaque étape de contrôle ne peut refuser que ce qui lui est soumis
-        if (statut == StatutFiche.BROUILLON) {
-            requirePermission(user, "VALIDATE_FICHE", "refuser une fiche en brouillon");
+        if (statut == StatutFiche.SOUMISE) {
+            requirePermission(user, "VALIDATE_FICHE", "refuser une fiche soumise");
         } else if (statut == StatutFiche.EN_VALIDATION) {
             requirePermission(user, "APPROVE_FICHE", "refuser une fiche en validation");
         } else {
             throw new BusinessRuleException(
-                    "Seules les fiches en Brouillon ou En validation peuvent être refusées. Statut actuel : "
+                    "Seules les fiches Soumises ou En validation peuvent être refusées. Statut actuel : "
                             + statut.getLabel());
         }
 

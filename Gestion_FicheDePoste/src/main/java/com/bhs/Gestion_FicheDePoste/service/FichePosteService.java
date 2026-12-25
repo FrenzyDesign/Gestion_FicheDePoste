@@ -12,6 +12,9 @@ import com.bhs.Gestion_FicheDePoste.entity.Utilisateur;
 public interface FichePosteService {
     FichePoste create (FichePosteRequest request, Utilisateur user);
     FichePoste update (Integer ficheId, FichePosteRequest request, Utilisateur user);
+    /** Modification avec contrôle de la version lue par l'utilisateur (modifications simultanées). */
+    FichePoste update (Integer ficheId, FichePosteRequest request, Utilisateur user, Integer versionAttendue);
+    FichePoste soumettreFiche (Integer ficheId, Utilisateur user);
     FichePoste validatedFiche (Integer ficheId, Utilisateur user);
     FichePoste approvedFiche (Integer ficheId, Utilisateur user);
     FichePoste refuserFiche (Integer ficheId, String motif, Utilisateur user);

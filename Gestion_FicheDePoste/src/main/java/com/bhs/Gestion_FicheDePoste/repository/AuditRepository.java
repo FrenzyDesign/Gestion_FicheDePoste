@@ -20,5 +20,9 @@ public interface AuditRepository extends JpaRepository<Audit, Integer> {
 
     List<Audit> findByActionOrderByDateActionDesc(AuditAction action);
 
+    @Query("select count(a) from Audit a where a.user.user_id = :userId and a.action = :action and a.dateAction >= :depuis")
+    long countByUserAndActionSince(@Param("userId") Integer userId, @Param("action") AuditAction action,
+                                   @Param("depuis") LocalDateTime depuis);
+
     List<Audit> findByDateActionBetweenOrderByDateActionDesc(LocalDateTime start, LocalDateTime end);
 }

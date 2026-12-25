@@ -94,16 +94,26 @@ public class UtilisateurController {
         return ResponseEntity.noContent().build();
     }
 
-    //Supprimer un utilisateur (Administrateur)
+    //Désactiver un utilisateur (Administrateur) : le compte n'est jamais supprimé
+    @PreAuthorize("hasAuthority('MANAGE_USERS')")
+    @PutMapping("/{id}/desactiver")
+    public ResponseEntity<UtilisateurDTO> desactiverUser(@PathVariable Integer id) {
+        return ResponseEntity.ok(UtilisateurDTO.from(utilisateurService.desactiverUtilisateur(id)));
+    }
+
+    //Réactiver un utilisateur (Administrateur)
+    @PreAuthorize("hasAuthority('MANAGE_USERS')")
+    @PutMapping("/{id}/reactiver")
+    public ResponseEntity<UtilisateurDTO> reactiverUser(@PathVariable Integer id) {
+        return ResponseEntity.ok(UtilisateurDTO.from(utilisateurService.reactiverUtilisateur(id)));
+    }
+
+    //Ancienne route de suppression : désactive le compte (compatibilité)
     @PreAuthorize("hasAuthority('MANAGE_USERS')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
-        Utilisateur admin = utilisateurService.getCurrentUser();
-        if (!utilisateurService.hasPermission(admin, "MANAGE_USERS")) {
-            return ResponseEntity.status(403).build();
-        }
-        utilisateurService.deleteUser(id);
-        return ResponseEntity.ok().build();
+        utilisateurService.desactiverUtilisateur(id);
+        return ResponseEntity.noContent().build();
     }
 
     //Assigner un rôle à un utilisateur (Administrateur)

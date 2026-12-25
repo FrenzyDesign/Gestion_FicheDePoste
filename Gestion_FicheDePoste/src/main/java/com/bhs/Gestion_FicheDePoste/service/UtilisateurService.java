@@ -38,6 +38,8 @@ public interface UtilisateurService {
     Utilisateur updateUser(Integer id, String username, String email);
     void changePassword(Integer id, String password);
     void deleteUser(Integer id);
+    Utilisateur desactiverUtilisateur(Integer id);
+    Utilisateur reactiverUtilisateur(Integer id);
     void assignRoleToUser(String email, Integer roleId);
     void removeRoleFromUser(Integer userId, Integer roleId);
     List<UtilisateurDTO> getAllUsersList();

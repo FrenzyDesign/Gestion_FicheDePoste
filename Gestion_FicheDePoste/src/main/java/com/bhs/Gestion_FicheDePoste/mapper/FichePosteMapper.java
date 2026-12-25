@@ -16,6 +16,8 @@ public interface FichePosteMapper {
     @Mapping(target = "createurNom", source = "createur.username")
     @Mapping(target = "validateurNom", source = "validateur.username")
     @Mapping(target = "approbateurNom", source = "approbateur.username")
+    @Mapping(target = "createurId", source = "createur.user_id")
+    @Mapping(target = "validateurId", source = "validateur.user_id")
     FichePosteDTO toDto(FichePoste fiche);
 
     List<FichePosteDTO> toDtoList(List<FichePoste> fiches);

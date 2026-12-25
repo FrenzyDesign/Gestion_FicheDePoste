@@ -90,10 +90,13 @@ export class LoginComponent implements OnInit {
 
                 this.isLoading = false;
                 //Gestion des codes d'erreur HTTP
-                if(err.status === 401 || err.status === 403) {
+                if (err.status === 423) {
+                    //Compte désactivé ou bloqué après plusieurs échecs : le serveur explique pourquoi
+                    this.showMessage(err.error?.message ?? 'Ce compte est momentanément indisponible.', 'error');
+                } else if(err.status === 401 || err.status === 403) {
                     this.showMessage('Email ou mot de passe incorrect.', 'error');
                 } else if (err.status === 0) {
-                    this.showMessage('Impossible de joindre le serveur. Vérifiez votre connexion', 'error');
+                    this.showMessage('Le serveur est momentanément indisponible. Réessayez plus tard ou contactez le support informatique.', 'error');
                 } else {
                     this.showMessage('Une erreur inattendue s\'est produite. Veuillez réessayer', 'error');
                 }

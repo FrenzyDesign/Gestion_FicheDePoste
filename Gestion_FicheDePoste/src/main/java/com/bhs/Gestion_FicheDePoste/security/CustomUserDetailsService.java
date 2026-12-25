@@ -27,7 +27,8 @@ public class CustomUserDetailsService implements UserDetailsService {
         //Retourne un UserDetails compatible Spring Security
         return new org.springframework.security.core.userdetails.User(
             user.getEmail(),
-            user.getPassword(), 
+            user.getPassword(),
+            user.isActif(), true, true, true, //compte actif ou désactivé
             List.of()
         );
     }

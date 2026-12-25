@@ -12,6 +12,7 @@ import java.util.Set;
  */
 public enum StatutFiche {
     BROUILLON("Brouillon"),
+    SOUMISE("Soumise"),
     EN_VALIDATION("En validation"),
     REFUSEE("Refusée"),
     VALIDEE("Validée"),
@@ -21,8 +22,9 @@ public enum StatutFiche {
     private static final Map<StatutFiche, Set<StatutFiche>> TRANSITIONS = new EnumMap<>(StatutFiche.class);
 
     static {
-        TRANSITIONS.put(BROUILLON, EnumSet.of(EN_VALIDATION, ARCHIVEE, REFUSEE)); // REFUSEE = refus par le manager
-        TRANSITIONS.put(EN_VALIDATION, EnumSet.of(VALIDEE, REFUSEE)); // REFUSEE = refus par la Direction CH
+        TRANSITIONS.put(BROUILLON, EnumSet.of(SOUMISE, ARCHIVEE));      // SOUMISE = soumission par le RH ; ARCHIVEE = suppression logique
+        TRANSITIONS.put(SOUMISE, EnumSet.of(EN_VALIDATION, REFUSEE));   // validation ou refus par le manager
+        TRANSITIONS.put(EN_VALIDATION, EnumSet.of(VALIDEE, REFUSEE)); // approbation ou refus par la Direction CH
         TRANSITIONS.put(REFUSEE, EnumSet.of(BROUILLON, ARCHIVEE)); // BROUILLON = reprise par le RH
         TRANSITIONS.put(VALIDEE, EnumSet.of(ARCHIVEE, BROUILLON));      // BROUILLON = nouvelle révision
         TRANSITIONS.put(ARCHIVEE, EnumSet.noneOf(StatutFiche.class));
