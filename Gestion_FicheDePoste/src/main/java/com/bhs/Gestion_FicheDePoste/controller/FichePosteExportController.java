@@ -1,5 +1,6 @@
 package com.bhs.Gestion_FicheDePoste.controller;
 
+import com.bhs.Gestion_FicheDePoste.dto.FichePosteSearchCriteria;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,6 +72,21 @@ public class FichePosteExportController {
             return ResponseEntity.status(403).build();
         }
         byte[] excel = fichePosteExportService.exportExcel(user);
+        ByteArrayResource resource = new ByteArrayResource(excel);
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=fiches.xlsx")
+            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .contentLength(excel.length)
+            .body(resource);
+    }
+
+    //Export Excel des fiches correspondant aux critères de recherche (ex. : seulement les fiches validées)
+    @PreAuthorize("hasAuthority('EXPORT_EXCEL')")
+    @PostMapping("/fiche/excel/search")
+    public ResponseEntity<org.springframework.core.io.Resource> exportExcelFiltre(
+            @RequestBody(required = false) FichePosteSearchCriteria critere) {
+        Utilisateur user = utilisateurService.getCurrentUser();
+        byte[] excel = fichePosteExportService.exportExcel(user, critere);
         ByteArrayResource resource = new ByteArrayResource(excel);
         return ResponseEntity.ok()
             .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=fiches.xlsx")

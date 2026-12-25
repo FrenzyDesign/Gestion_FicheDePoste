@@ -1,5 +1,6 @@
 package com.bhs.Gestion_FicheDePoste.service.impl;
 
+import com.bhs.Gestion_FicheDePoste.dto.FichePosteSearchCriteria;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,12 +67,19 @@ public class FichePosteExportServiceImpl implements FichePosteExportService {
     // Exportation Excel
     @Override
     public byte[] exportExcel(Utilisateur user) {
+        return exportExcel(user, null);
+    }
+
+    @Override
+    public byte[] exportExcel(Utilisateur user, FichePosteSearchCriteria critere) {
         // Vérification de la permission
         if (!utilisateurService.hasPermission(user, "EXPORT_EXCEL")) {
             auditService.logAction(AuditAction.ACCESS_DENIED, "Tentative export Excel par : " + user.getUsername());
             throw new RuntimeException("Vous n'avez pas le droit d'exporter en Excel");
         }
-        List<FichePoste> fiches = fichePosteService.getAllFiches(user);
+        List<FichePoste> fiches = critere == null
+                ? fichePosteService.getAllFiches(user)
+                : fichePosteService.searchFiche(critere, user);
         try (Workbook workbook = new XSSFWorkbook();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Fiches de Poste"); // Feuille Excel

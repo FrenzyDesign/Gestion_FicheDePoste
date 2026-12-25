@@ -7,6 +7,7 @@ export interface Utilisateur {
     username: string;
     email: string;
     roles: string[];
+    actif?: boolean;
 }
 
 export interface CreateUserRequest {
@@ -58,6 +59,15 @@ export class UtilisateurService {
 
     delete(id: number):Observable<void>{
         return this.http.delete<void>(`${this.api}/${id}`);
+    }
+
+    //Un compte n'est jamais supprimé : il est désactivé, puis éventuellement réactivé
+    desactiver(id: number):Observable<Utilisateur>{
+        return this.http.put<Utilisateur>(`${this.api}/${id}/desactiver`, {});
+    }
+
+    reactiver(id: number):Observable<Utilisateur>{
+        return this.http.put<Utilisateur>(`${this.api}/${id}/reactiver`, {});
     }
 
     removeRole(userId: number, roleId: number):Observable<void>{

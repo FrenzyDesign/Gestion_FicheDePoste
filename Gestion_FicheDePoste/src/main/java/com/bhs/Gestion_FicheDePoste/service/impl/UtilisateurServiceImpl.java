@@ -1,5 +1,8 @@
 package com.bhs.Gestion_FicheDePoste.service.impl;
 
+import com.bhs.Gestion_FicheDePoste.exception.CompteIndisponibleException;
+import com.bhs.Gestion_FicheDePoste.entity.Audit.AuditAction;
+import com.bhs.Gestion_FicheDePoste.audit.AuditLogger;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,16 +41,40 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private AuditLogger auditLogger;
+
+    //Blocage temporaire après plusieurs échecs de connexion
+    static final int ECHECS_MAX = 5;
+    static final int DUREE_BLOCAGE_MINUTES = 15;
+
     //Authentification
     @Override
     public Optional<Utilisateur> authenticate(String email, String password){
         //Récuperer l'utilisateur par email
-        Utilisateur user = utilisateurRepository.findByEmail(email)
-            .orElseThrow(() -> new BadCredentialsException("Email ou mot de passe incorrect"));
-        //Vérifier la correspondance des mots de passe
-        if(!passwordEncoder.matches(password, user.getPassword())){
+        Optional<Utilisateur> trouve = utilisateurRepository.findByEmail(email == null ? "" : email.trim());
+        if (trouve.isEmpty()) {
+            auditLogger.log(AuditAction.LOGIN_FAILED, null, "Échec de connexion : adresse inconnue");
             throw new BadCredentialsException("Email ou mot de passe incorrect");
         }
+        Utilisateur user = trouve.get();
+        //Compte désactivé par l'administrateur
+        if (!user.isActif()) {
+            auditLogger.log(AuditAction.LOGIN_FAILED, user, "Tentative de connexion sur un compte désactivé");
+            throw new CompteIndisponibleException("Ce compte est désactivé. Contactez l'administrateur.");
+        }
+        //Trop d'échecs récents : le compte est bloqué pendant quelques minutes
+        LocalDateTime depuis = LocalDateTime.now().minusMinutes(DUREE_BLOCAGE_MINUTES);
+        if (auditLogger.compterEchecsConnexion(user, depuis) >= ECHECS_MAX) {
+            throw new CompteIndisponibleException("Compte temporairement bloqué après " + ECHECS_MAX
+                + " tentatives échouées. Réessayez dans " + DUREE_BLOCAGE_MINUTES + " minutes.");
+        }
+        //Vérifier la correspondance des mots de passe
+        if(!passwordEncoder.matches(password, user.getPassword())){
+            auditLogger.log(AuditAction.LOGIN_FAILED, user, "Échec de connexion : mot de passe incorrect");
+            throw new BadCredentialsException("Email ou mot de passe incorrect");
+        }
+        auditLogger.log(AuditAction.LOGIN_SUCCESS, user, "Connexion réussie");
         //Retourner l'utilisateur authentifié
         return Optional.of(user);
     }
@@ -107,6 +134,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
                     permissions.add("SEARCH_FICHE"); //Recherche
                     permissions.add("CREATE_FICHE"); //Créer fiche
                     permissions.add("EDIT_FICHE"); //Modifier fiche
+                    permissions.add("SUBMIT_FICHE"); //Soumettre une fiche au manager
                     permissions.add("ARCHIVE_FICHE"); //Modifier fiche
                     permissions.add("EXPORT_PDF"); //Exporter PDF
                     permissions.add("EXPORT_EXCEL"); //Exporter Excel
@@ -116,7 +144,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
                     permissions.add("VIEW_FICHE"); //Voir fiche
                     permissions.add("SEARCH_FICHE"); //Recherche
                     permissions.add("VALIDATE_FICHE"); //Valider fiche
-                    permissions.add("REJECT_FICHE"); //Refuser une fiche en brouillon (avec motif)
+                    permissions.add("REJECT_FICHE"); //Refuser une fiche soumise (avec motif)
                     permissions.add("VIEW_VERSIONS"); //Consulter les versions d'une fiche
                     permissions.add("EXPORT_PDF"); //Exporter PDF
                     break;
@@ -158,6 +186,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         //Chaque clé correspond à un bouton du menu sur Angular
             access.put("CAN_CREATE_FICHE", perms.contains("CREATE_FICHE"));
             access.put("CAN_EDIT_FICHE", perms.contains("EDIT_FICHE"));
+            access.put("CAN_SUBMIT_FICHE", perms.contains("SUBMIT_FICHE"));
             access.put("CAN_ARCHIVE_FICHE", perms.contains("ARCHIVE_FICHE"));
             access.put("CAN_VALIDATE_FICHE",perms.contains("VALIDATE_FICHE"));
             access.put("CAN_APPROVE_FICHE", perms.contains("APPROVE_FICHE"));
@@ -230,24 +259,44 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         user.setUpdated_at(LocalDateTime.now());
         utilisateurRepository.save(user);
     }
-    //Suppression de l'utilisateur
+    //Désactivation de l'utilisateur (jamais de suppression physique : l'historique reste intact)
     @Override
     public void deleteUser(Integer id){
-        //Vérification du droit de l'administrateur
+        desactiverUtilisateur(id);
+    }
+
+    @Override
+    public Utilisateur desactiverUtilisateur(Integer id){
+        Utilisateur admin = verifierAdministrateur();
+        Utilisateur user = findById(id);
+        //Un administrateur ne peut pas désactiver son propre compte
+        if (admin.getUser_id() != null && admin.getUser_id().equals(id)) {
+            throw new BusinessRuleException("Vous ne pouvez pas désactiver votre propre compte.");
+        }
+        user.setActif(false);
+        user.setUpdated_at(LocalDateTime.now());
+        Utilisateur saved = utilisateurRepository.save(user);
+        auditLogger.log(AuditAction.USER_DISABLED, admin, "Compte désactivé : " + user.getEmail());
+        return saved;
+    }
+
+    @Override
+    public Utilisateur reactiverUtilisateur(Integer id){
+        Utilisateur admin = verifierAdministrateur();
+        Utilisateur user = findById(id);
+        user.setActif(true);
+        user.setUpdated_at(LocalDateTime.now());
+        Utilisateur saved = utilisateurRepository.save(user);
+        auditLogger.log(AuditAction.USER_ENABLED, admin, "Compte réactivé : " + user.getEmail());
+        return saved;
+    }
+
+    private Utilisateur verifierAdministrateur(){
         Utilisateur admin = getCurrentUser();
         if (!hasPermission(admin, "MANAGE_USERS")) {
-            throw new ForbiddenOperationException("Vous n'avez pas le droit de supprimer un utilisateur");
+            throw new ForbiddenOperationException("Vous n'avez pas le droit de gérer les comptes");
         }
-        //Vérifier l'identifiant
-        if (!utilisateurRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Utilisateur introuvable");
-        }
-        //Un administrateur ne peut pas supprimer son propre compte
-        if (admin.getUser_id() != null && admin.getUser_id().equals(id)) {
-            throw new BusinessRuleException("Vous ne pouvez pas supprimer votre propre compte.");
-        }
-        //Supprimer l'utilisateur
-        utilisateurRepository.deleteById(id);
+        return admin;
     }
     //Attribution du rôle
     @Override
@@ -282,6 +331,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         dto.setId(user.getUser_id());
         dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
+        dto.setActif(user.isActif());
         dto.setRoles(   
           user.getRoles()
             .stream()

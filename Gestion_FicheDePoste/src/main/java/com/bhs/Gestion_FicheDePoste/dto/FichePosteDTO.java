@@ -6,4 +6,5 @@ public record FichePosteDTO(
         String responsabilites, String competences_techniques, String competences_comportementales,
         String niveau_etudes, String experience_minimale, String certifications, String kpis, String risques,
         String statut, Integer version, String motif_refus, LocalDateTime created_at, LocalDateTime updated_at,
-        String createurNom, String validateurNom, String approbateurNom) { }
+        String createurNom, String validateurNom, String approbateurNom,
+        Integer createurId, Integer validateurId) { }

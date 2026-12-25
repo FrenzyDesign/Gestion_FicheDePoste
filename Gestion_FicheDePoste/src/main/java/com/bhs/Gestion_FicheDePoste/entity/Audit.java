@@ -43,6 +43,7 @@ public class Audit {
     public enum AuditAction{
         CREATE_FICHE,
         EDIT_FICHE,
+        SUBMIT_FICHE,
         VALIDATE_FICHE,
         APPROVE_FICHE,
         ARCHIVE_FICHE,
@@ -53,7 +54,10 @@ public class Audit {
         
         LOGIN_SUCCESS,
         LOGIN_FAILED,
-        ACCESS_DENIED
+        ACCESS_DENIED,
+
+        USER_DISABLED,
+        USER_ENABLED
     }
     //Constructeur
     public Audit() {

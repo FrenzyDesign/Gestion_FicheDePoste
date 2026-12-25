@@ -25,8 +25,14 @@ export class FicheService {
         return this.http.post<FichePoste>(this.api, data);
     }
     
-    updateFiche(id:number, data: Partial<FichePoste>):Observable<FichePoste>{
-        return this.http.put<FichePoste>(`${this.api}/${id}`, data);
+    //versionLue : version ouverte par l'utilisateur ; le serveur refuse si un collègue l'a modifiée entre-temps
+    updateFiche(id:number, data: Partial<FichePoste>, versionLue?: number):Observable<FichePoste>{
+        const options = versionLue != null ? { params: { version: versionLue } } : {};
+        return this.http.put<FichePoste>(`${this.api}/${id}`, data, options);
+    }
+
+    soumettreFiche(id:number):Observable<FichePoste>{
+        return this.http.put<FichePoste>(`${this.api}/${id}/submit`, {});
     }
 
     validerFiche(id:number):Observable<FichePoste>{
@@ -72,6 +78,11 @@ export class FicheService {
     
     exportExcel(): Observable<Blob> {
         return this.http.get(`${environment.apiUrl}/api/export/fiche/excel`, {responseType: 'blob'});
+    }
+
+    //Export Excel des seules fiches qui répondent aux critères (ex. : { statut: 'Validée' })
+    exportExcelFiltre(criteria: Partial<FicheSearchCriteria>): Observable<Blob> {
+        return this.http.post(`${environment.apiUrl}/api/export/fiche/excel/search`, criteria, {responseType: 'blob'});
     }
 
     

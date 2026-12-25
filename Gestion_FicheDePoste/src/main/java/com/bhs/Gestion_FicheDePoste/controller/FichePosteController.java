@@ -72,12 +72,21 @@ public class FichePosteController {
     @PreAuthorize("hasAuthority('EDIT_FICHE')")
     @PutMapping("/{id}")
     public ResponseEntity<FichePosteDTO> updateFiche(@PathVariable Integer id,
-                                                     @Valid @RequestBody FichePosteRequest request) {
+                                                     @Valid @RequestBody FichePosteRequest request,
+                                                     @RequestParam(name = "version", required = false) Integer versionAttendue) {
         Utilisateur user = utilisateurService.getCurrentUser();
-        return ResponseEntity.ok(mapper.toDto(fichePosteService.update(id, request, user)));
+        return ResponseEntity.ok(mapper.toDto(fichePosteService.update(id, request, user, versionAttendue)));
     }
 
-    @Operation(summary = "Valider une fiche (manager) : Brouillon -> En validation")
+    @Operation(summary = "Soumettre une fiche (RH) : Brouillon -> Soumise")
+    @PreAuthorize("hasAuthority('SUBMIT_FICHE')")
+    @PutMapping("/{id}/submit")
+    public ResponseEntity<FichePosteDTO> submitFiche(@PathVariable Integer id) {
+        Utilisateur user = utilisateurService.getCurrentUser();
+        return ResponseEntity.ok(mapper.toDto(fichePosteService.soumettreFiche(id, user)));
+    }
+
+    @Operation(summary = "Valider une fiche (manager) : Soumise -> En validation")
     @PreAuthorize("hasAuthority('VALIDATE_FICHE')")
     @PutMapping("/{id}/validate")
     public ResponseEntity<FichePosteDTO> validateFiche(@PathVariable Integer id) {

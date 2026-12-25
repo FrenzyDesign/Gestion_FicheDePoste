@@ -47,7 +47,11 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
                 if (jwtTokenUtil.isTokenValid(token)) {//Vérifie que le token est valide
                     String email = jwtTokenUtil.getEmailFromToken(token); //Récupère email
                     UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                    Utilisateur user = utilisateurRepository.findByEmail(email).orElseThrow();
+                    Utilisateur user = utilisateurRepository.findByEmail(email).orElse(null);
+                    if (user == null || !user.isActif()) {
+                        chain.doFilter(request, response); //Compte inconnu ou désactivé : requête non authentifiée (401)
+                        return;
+                    }
                     List<String> permissions = utilisateurService.getUserPermissions(user);
                     List<GrantedAuthority> authorities = permissions.stream()
                                             .map(SimpleGrantedAuthority::new)

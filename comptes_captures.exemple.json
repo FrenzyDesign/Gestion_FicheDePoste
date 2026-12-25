@@ -1,0 +1,22 @@
+{
+  "RH": {
+    "email": "...@bhs.sn",
+    "password": "..."
+  },
+  "MANAGER": {
+    "email": "...@bhs.sn",
+    "password": "..."
+  },
+  "DCH": {
+    "email": "...@bhs.sn",
+    "password": "..."
+  },
+  "AUDIT": {
+    "email": "...@bhs.sn",
+    "password": "..."
+  },
+  "ADMIN": {
+    "email": "...@bhs.sn",
+    "password": "..."
+  }
+}

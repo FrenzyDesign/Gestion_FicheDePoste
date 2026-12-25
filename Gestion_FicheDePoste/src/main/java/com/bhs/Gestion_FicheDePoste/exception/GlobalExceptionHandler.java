@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "Accès refusé : droits insuffisants.", req, null);
     }
 
+    @ExceptionHandler(CompteIndisponibleException.class)
+    public ResponseEntity<ApiError> handleCompteIndisponible(CompteIndisponibleException ex, HttpServletRequest req) {
+        return build(HttpStatus.LOCKED, ex.getMessage(), req, null);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> badCredentials(BadCredentialsException ex, HttpServletRequest req) {
         return build(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect.", req, null);

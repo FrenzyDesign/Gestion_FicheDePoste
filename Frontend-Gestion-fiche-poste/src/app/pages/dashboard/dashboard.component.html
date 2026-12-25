@@ -59,7 +59,12 @@ DASHBOARD — BHS · Fidèle à la maquette
                 <button class="sidebar-sub-item"
                         [class.active]="exportMode === 'excel'"
                         (click)="exportMode = 'excel'; isSelectionMode = false; exportExcel()">
-                  Excel
+                  Excel (toutes les fiches)
+                </button>
+                <button class="sidebar-sub-item"
+                        [class.active]="exportMode === 'excel-validees'"
+                        (click)="exportMode = 'excel-validees'; isSelectionMode = false; exportExcelFiltre({ statut: 'Validée' }, 'fiches-validees.xlsx')">
+                  Excel (fiches validées)
                 </button>
               }
             }
@@ -100,7 +105,12 @@ DASHBOARD — BHS · Fidèle à la maquette
               <img src="assets/icons/file-storage white.png" class="topbar-action-icon" alt="Archiver">
             </button>
           }
-          @else if (activeMenu === 'valider' && can('VALIDATE_FICHE') || activeMenu === 'selectionner' &&  can('VALIDATE_FICHE') && isBrouillon) {
+          @else if (activeMenu === 'soumettre' && can('SUBMIT_FICHE') || activeMenu === 'selectionner' && can('SUBMIT_FICHE') && isBrouillon) {
+            <button class="topbar-action-btn" title="Soumettre au manager" (click)="demanderConfirmation('soumettre')">
+              <img src="assets/icons/validation white.png" class="topbar-action-icon" alt="Soumettre">
+            </button>
+          }
+          @else if (activeMenu === 'valider' && can('VALIDATE_FICHE') || activeMenu === 'selectionner' &&  can('VALIDATE_FICHE') && isSoumise) {
             <button class="topbar-action-btn" title="Valider" (click)="demanderConfirmation('valider')">
               <img src="assets/icons/validation white.png" class="topbar-action-icon" alt="Valider">
             </button>
@@ -126,7 +136,12 @@ DASHBOARD — BHS · Fidèle à la maquette
                 <img src="assets/icons/file-storage white.png" class="topbar-action-icon" alt="Archiver">
               </button>
             }
-            @if (can('VALIDATE_FICHE') && isBrouillon) {
+            @if (can('SUBMIT_FICHE') && isBrouillon) {
+              <button class="topbar-action-btn" title="Soumettre au manager" (click)="demanderConfirmation('soumettre')">
+                <img src="assets/icons/validation white.png" class="topbar-action-icon" alt="Soumettre">
+              </button>
+            }
+            @if (can('VALIDATE_FICHE') && isSoumise) {
               <button class="topbar-action-btn" title="Valider" (click)="demanderConfirmation('valider')">
                 <img src="assets/icons/validation white.png" class="topbar-action-icon" alt="Valider">
               </button>
@@ -156,6 +171,13 @@ DASHBOARD — BHS · Fidèle à la maquette
           <span class="topbar-resultats">
             <strong>{{ fichesFiltrees.length }}</strong>&nbsp;résultat(s)
           </span>
+          @if (can('EXPORT_EXCEL') && derniersCriteres && fichesFiltrees.length > 0) {
+            <button class="topbar-action-btn" title="Exporter ces résultats en Excel"
+                    (click)="exportExcelFiltre(derniersCriteres!, 'fiches-recherche.xlsx')">
+              <img src="assets/icons/export-file white.png" class="topbar-action-icon" alt="Excel">
+              Excel
+            </button>
+          }
           <button class="topbar-action-btn red-action" title="Nouvelle recherche" (click)="reinitRecherche()">
             <img src="assets/icons/cross.png" class="topbar-action-icon" alt="Réinitialiser">
             Réinitialiser
@@ -311,11 +333,25 @@ DASHBOARD — BHS · Fidèle à la maquette
                 ══════════════════════════════════════════════ -->
             @if (showGrid && !isLoadingFiches) {
 
+              <!-- Alertes : ce qui attend une décision de l'utilisateur -->
+              @if (activeMenu === '' && alertesFiches.length > 0) {
+                <div class="alertes-role">
+                  @for (a of alertesFiches; track a.texte) {
+                    <button class="alerte-role" (click)="a.ouvrir()">
+                      <span class="alerte-badge">{{ a.nombre }}</span>
+                      <span class="alerte-texte">{{ a.texte }}</span>
+                      <span class="alerte-lien">Voir</span>
+                    </button>
+                  }
+                </div>
+              }
+
               <!-- Bandeau sélection -->
               @if (isSelectionMode) {
                 <div class="info-banner">
                   <img src="assets/icons/check_1_.png" class="info-icon" alt="">
                   @if (activeMenu === 'archiver') { Sélectionnez les fiches à archiver -&nbsp; }
+                  @else if (activeMenu === 'soumettre') { Sélectionnez les brouillons terminés à soumettre au manager -&nbsp; }
                   @else if (activeMenu === 'valider') { Sélectionnez les fiches à valider -&nbsp; }
                   @else if (activeMenu === 'approuver') { Sélectionnez les fiches à approuver -&nbsp; }
                   @else if (activeMenu === 'exporter') { Sélectionnez les fiches à exporter -&nbsp; }
@@ -341,7 +377,8 @@ DASHBOARD — BHS · Fidèle à la maquette
                   <img src="assets/icons/file-storage.png" class="empty-icon" alt="">
                   <h3 class="empty-title">Aucune fiche trouvée</h3>
                   <p class="empty-msg">
-                    @if (activeMenu === 'valider')   { Il n'y a aucune fiche à valider. }
+                    @if (activeMenu === 'soumettre') { Il n'y a aucun brouillon à soumettre. }
+                    @else if (activeMenu === 'valider')   { Il n'y a aucune fiche soumise à valider. }
                     @else if (activeMenu === 'approuver') { Il n'y a aucune fiche à approuver. }
                     @else if (activeMenu === 'archiver') { Il n'y a aucune fiche validée à archiver. }
                     @else { Aucune fiche disponible. }
@@ -564,6 +601,24 @@ DASHBOARD — BHS · Fidèle à la maquette
                   <p class="empty-msg">Aucune action n'a encore été enregistrée.</p>
                 </div>
               } @else {
+                @if (alertesSecurite.length > 0 && !filtreAlerteAudit) {
+                  <div class="alertes-role">
+                    @for (a of alertesSecurite; track a.texte) {
+                      <button class="alerte-role alerte-securite" (click)="voirAlerteAudit(a)">
+                        <span class="alerte-badge">!</span>
+                        <span class="alerte-texte">Alerte de sécurité : {{ a.texte }}</span>
+                        <span class="alerte-lien">Voir</span>
+                      </button>
+                    }
+                  </div>
+                }
+                @if (filtreAlerteAudit) {
+                  <div class="info-banner">
+                    <img src="assets/icons/historical.png" class="info-icon" alt="">
+                    {{ titreAlerteAudit }} -&nbsp;
+                    <button class="lien-retour" (click)="effacerFiltreAudit()">Afficher tout le journal</button>
+                  </div>
+                }
                 <div class="audit-entries">
                   @for (log of auditLogsFiltres; track log.auditId) {
                     <div class="audit-entry">
@@ -984,7 +1039,7 @@ DASHBOARD — BHS · Fidèle à la maquette
                   <div class="form-field-maquette" [class.field-error]="champInvalide(passwordUserForm, 'newPassword')">
                     <label>Nouveau mot de passe <span class="required">*</span></label>
                     <input [formControl]="$any(passwordUserForm.get('newPassword'))"
-                          placeholder="(Minimum 6 caractères)" class="form-input-maquette">
+                          placeholder="(8 caractères minimum, lettres et chiffres)" class="form-input-maquette">
                     @if (champInvalide(passwordUserForm, 'newPassword')) {
                       <span class="field-error-msg">{{ erreurChamp(passwordUserForm, 'newPassword') }}</span>
                     }
@@ -1017,7 +1072,7 @@ DASHBOARD — BHS · Fidèle à la maquette
                 ADMIN — Supprimer utilisateur
                 ══════════════════════════════════════════════ -->
             @if (activeMenu === 'supprimer') {
-              <div class="users-page-title">Sélectionner un utilisateur à supprimer</div>
+              <div class="users-page-title">Sélectionner un compte à désactiver ou à réactiver</div>
               @if (utilisateurs.length === 0) {
                 <div class="empty-state">
                   <img src="assets/icons/avatar.png" class="empty-icon" alt="">
@@ -1039,15 +1094,24 @@ DASHBOARD — BHS · Fidèle à la maquette
                       <div>
                         <div class="user-card-name">{{ user.username }}</div>
                         <div class="user-card-role">{{ user.email }}</div>
+                        <span class="compte-etat" [class.compte-inactif]="user.actif === false">
+                          {{ user.actif === false ? 'Désactivé' : 'Actif' }}
+                        </span>
                       </div>
                     </div>
                   }
                 </div>
                 @if (selectedUserId) {
                   <div class="form-submit-bottom">
-                    <button class="btn btn-red" (click)="demanderConfirmation('supprimer-user')">
-                      <img src="assets/icons/delete-user.png" class="btn-icon" alt=""> Supprimer
-                    </button>
+                    @if (utilisateurSelectionne?.actif === false) {
+                      <button class="btn btn-green" (click)="demanderConfirmation('supprimer-user')">
+                        <img src="assets/icons/add-user white.png" class="btn-icon" alt=""> Réactiver
+                      </button>
+                    } @else {
+                      <button class="btn btn-red" (click)="demanderConfirmation('supprimer-user')">
+                        <img src="assets/icons/delete-user.png" class="btn-icon" alt=""> Désactiver
+                      </button>
+                    }
                   </div>
                 }
               }
@@ -1255,7 +1319,14 @@ DASHBOARD — BHS · Fidèle à la maquette
             <span class="action-tooltip">Modifier</span>
           </button>
         }
-        @if (can('VALIDATE_FICHE') && ficheDetail.statut === 'Brouillon') {
+        @if (can('SUBMIT_FICHE') && ficheDetail.statut === 'Brouillon') {
+          <button class="modal-action-btn"
+                  (click)="demanderConfirmation('soumettre-fiche', ficheDetail)">
+            <img src="assets/icons/validation white.png" class="modal-action-icon" alt="">
+            <span class="action-tooltip">Soumettre</span>
+          </button>
+        }
+        @if (can('VALIDATE_FICHE') && ficheDetail.statut === 'Soumise') {
           <button class="modal-action-btn"
                   (click)="demanderConfirmation('valider-fiche', ficheDetail)">
             <img src="assets/icons/validation white.png" class="modal-action-icon" alt="">
@@ -1364,7 +1435,7 @@ DASHBOARD — BHS · Fidèle à la maquette
       <div class="modal-confirm" (click)="$event.stopPropagation()">
         <h3 class="confirm-title">Refuser {{ refusIds.length }} fiche(s)</h3>
         <p class="confirm-message">La fiche passe en « Refusée » et le motif sera visible par le RH, qui devra la reprendre.</p>
-        <textarea class="form-textarea-maquette refus-textarea" rows="4" maxlength="500"
+        <textarea class="form-textarea-maquette refus-textarea" rows="4" maxlength="255"
                   placeholder="Motif du refus (obligatoire)"
                   [(ngModel)]="refusMotif"></textarea>
         @if (refusSoumis && !refusMotif.trim()) {

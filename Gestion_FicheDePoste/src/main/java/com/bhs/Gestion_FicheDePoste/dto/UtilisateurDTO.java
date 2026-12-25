@@ -8,12 +8,14 @@ public class UtilisateurDTO {
     private String username;
     private String email;
     private List<String> roles;
+    private boolean actif = true;
 
     public static UtilisateurDTO from(Utilisateur u) {
         UtilisateurDTO dto = new UtilisateurDTO();
         dto.setId(u.getUser_id());
         dto.setUsername(u.getUsername());
         dto.setEmail(u.getEmail());
+        dto.setActif(u.isActif());
         dto.setRoles(u.getRoles() == null ? List.of()
                 : u.getRoles().stream().map(Role::getRole_name).toList());
         return dto;
@@ -51,4 +53,12 @@ public class UtilisateurDTO {
         this.roles = roles;
     }
 
+
+    public boolean isActif() {
+        return actif;
+    }
+
+    public void setActif(boolean actif) {
+        this.actif = actif;
+    }
 }
