@@ -1,0 +1,70 @@
+/* ============================================================
+   STYLES GLOBAUX — BHS Gestion des Fiches de Poste
+   ============================================================ */
+/* ---------- VARIABLES ------------------------------------ */
+:root {
+  --bhs-green:        #008241;
+  --bhs-green-light:  #4bb747;
+  --bhs-orange-start: #a95014;
+  --bhs-orange-end:   #f8943e;
+
+  --gradient-bar:     linear-gradient(to bottom, #a95014 0%, #f8943e 64%);
+  --gradient-btn:     linear-gradient(to right, #008141 0%, #4bb747 100%);
+
+  --left-width:       52%;
+  --right-width:      48%;
+}
+
+/* ---------- RESET GLOBAL --------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14px;
+  color: #333;
+  background: #f0f4f5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- SCROLLBAR PERSONNALISÉE ---------------------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f0f0f0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #aaa;
+}
+
+/* ---------- OVERRIDE PRIMENG — Couleur principale -------- */
+:root {
+  --primary-color:      #008241;
+  --primary-color-text: #ffffff;
+}
+
+/* ---------- UTILITAIRES ---------------------------------- */
+.text-bhs-green  { color: #008241; }
+.text-bhs-orange { color: #f8943e; }
+
+a      { transition: color 0.2s ease; }
+button { transition: all 0.2s ease; }

@@ -1,0 +1,120 @@
+/* ============================================================
+   PAGE 404 — BHS
+   ============================================================ */
+.nf-wrapper {
+  min-height: 100vh;
+  background: #f0f4f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: 'Open Sans', sans-serif;
+}
+
+.nf-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 40px 48px 48px;
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.1);
+  animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Conteneur de l'animation Lottie */
+.nf-lottie-container {
+  width: 100%;
+  margin-bottom: 20px;
+  /* Empêche l'animation de dépasser la carte */
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Logo */
+.nf-logo {
+  height: 50px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+
+/* Titre */
+.nf-titre {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #1a1a1a;
+  margin-bottom: 12px;
+}
+
+/* Message */
+.nf-msg {
+  font-size: 0.92rem;
+  color: #777;
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+/* Boutons */
+.nf-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nf-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.nf-btn-green {
+  background: linear-gradient(to right, #008141, #4bb747);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0,130,65,0.3);
+}
+
+.nf-btn-green:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.nf-btn-outline {
+  background: transparent;
+  color: #555;
+  border: 1.5px solid #dde2e6;
+}
+
+.nf-btn-outline:hover { border-color: #008241; color: #008241; }
+
+/* Animation */
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.9) translateY(16px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Responsive */
+/* Mobile large */
+@media (max-width: 640px) {
+  .nf-card {
+    padding: 28px 24px 36px;
+    border-radius: 16px;
+  }
+  .nf-titre { font-size: 1.2rem; }
+  .nf-msg { font: 0.86rem; margin-bottom: 24px; }
+  .nf-logo { height: 26px; }
+  .nf-btn { padding: 12px; font-size: 0.88rem;}
+}
+/* Mobile petit */
+@media (max-width: 400px) {
+  .nf-card {
+    padding: 22px 16px 28px;
+  }
+  .nf-titre { font-size: 1.05rem; }
+  .nf-msg { font: 0.88rem; }
+  .nf-btn { padding: 11px; font-size: 0.82rem;}
+}

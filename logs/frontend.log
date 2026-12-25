@@ -1,0 +1,153 @@
+
+> gestion-fiche-poste-front@0.0.0 start
+> ng serve
+
+[33m>[39m Building...
+[32m√[39m Building...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m           [2m | [22m [1mRaw size[22m
+[32mstyles.css[39m         [2m | [22m[2mstyles[22m          [2m | [22m[36m465.58 kB[39m[2m | [22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m            [2m | [22m [36m73.47 kB[39m[2m | [22m
+[32mchunk-L6XS5776.js[39m  [2m | [22m[2m-[22m               [2m | [22m  [36m5.97 kB[39m[2m | [22m
+[32mpolyfills.js[39m       [2m | [22m[2mpolyfills[22m       [2m | [22m [36m95 bytes[39m[2m | [22m
+
+[1m [22m                  [2m | [22m[1mInitial total[22m   [2m | [22m[1m545.12 kB[22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m           [2m | [22m [1mRaw size[22m
+[32mchunk-AVVEKCKJ.js[39m  [2m | [22m[2mdashboard-routes[22m[2m | [22m[36m421.92 kB[39m[2m | [22m
+
+Application bundle generation complete. [22.667 seconds] - 2026-11-16T13:25:26.794Z
+
+[1m[33m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:507:43:
+[37m      507 │ ...     <strong>{{ [32mACTION_LABELS[ev.action] ?? ev.action[37m }}</strong>
+          ╵                    [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:508:37:
+[37m      508 │ ...                  — {[32m{ ev.userNom ?? '[37m—' }} — {{ formatD...
+          ╵                         [32m~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:577:60:
+[37m      577 │ ...    <div class="audit-user-name">{{ [32mlog.userNom ?? '�[37m�' }}</div>
+          ╵                                        [32m~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:578:60:
+[37m      578 │ ...   <div class="audit-user-role">{{ [32mlog.userRole ?? '�[37m�' }}</div>
+          ╵                                       [32m~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:581:33:
+[37m      581 │ ...       <span>{{ [32mACTION_LABELS[log.action] ?? log.action[37m }}</span>
+          ╵                    [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:770:89:
+[37m      770 │ ...k a) { <option [value]="a">{{ [32mACTION_LABELS[a] ?? a[37m }}</option> }
+          ╵                                  [32m~~~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:809:60:
+[37m      809 │ ...    <div class="audit-user-name">{{ [32mlog.userNom ?? '�[37m�' }}</div>
+          ╵                                        [32m~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:810:60:
+[37m      810 │ ...   <div class="audit-user-role">{{ [32mlog.userRole ?? '�[37m�' }}</div>
+          ╵                                       [32m~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:813:33:
+[37m      813 │ ...       <span>{{ [32mACTION_LABELS[log.action] ?? log.action[37m }}</span>
+          ╵                    [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mNG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed.[0m [1m[35m[plugin angular-compiler][0m
+
+    src/app/pages/dashboard/dashboard.component.html:1332:51:
+[37m      1332 │ ...-aide-step-desc">{{ [32mhelpMenuDescriptions[item.id] ?? ''[37m }}</div>
+           ╵                        [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  Warning occurs in the template of component DashboardComponent.
+
+    src/app/pages/dashboard/dashboard.component.ts:91:17:
+[37m      91 │     templateUrl: [32m'./dashboard.component.html'[37m,
+         ╵                  [32m~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[39m[22m
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m4200[22m/[39m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m

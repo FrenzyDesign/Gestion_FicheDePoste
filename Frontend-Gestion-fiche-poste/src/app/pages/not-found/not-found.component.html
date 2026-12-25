@@ -1,0 +1,30 @@
+<div class="nf-wrapper">
+  <div class="nf-card">
+
+    <!-- Animation Lottie 404 (remplace l'ancien bloc .nf-illustration) -->
+    <div class="nf-lottie-container">
+      <ng-lottie [options]="lottieOptions" width="100%" height="200px" />
+    </div>
+
+    <!-- Logo BHS -->
+    <img src="assets/images/bhs-logo.png" alt="BHS" class="nf-logo">
+
+    <!-- Texte -->
+    <h1 class="nf-titre">Page introuvable</h1>
+    <p class="nf-msg">
+      L'adresse que vous avez saisie n'existe pas ou n'est plus disponible.
+      Vérifiez l'URL ou revenez à l'accueil.
+    </p>
+
+    <!-- Boutons -->
+    <div class="nf-actions">
+      <button class="nf-btn nf-btn-green" (click)="retourAccueil()">
+        Retour au tableau de bord
+      </button>
+      <button class="nf-btn nf-btn-outline" (click)="retourLogin()">
+        Se connecter
+      </button>
+    </div>
+
+  </div>
+</div>
