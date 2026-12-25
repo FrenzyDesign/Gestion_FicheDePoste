@@ -102,7 +102,6 @@ async function menu(page, libelle) {
   for (const [role, libelle, fichier] of [
     ['MANAGER', 'Valider', '07_manager_validation.png'],
     ['DCH', 'Approuver', '08_dch_approbation.png'],
-    ['AUDIT', 'Historique', '09_audit_journal.png'],
   ]) {
     await etape(role, async () => {
       const { ctx, page } = await connexion(browser, role);
@@ -111,6 +110,14 @@ async function menu(page, libelle) {
       await ctx.close();
     });
   }
+
+  // Accueil de l'Auditeur : journal complet et alertes de securite ; puis l'historique des fiches
+  await etape('AUDIT', async () => {
+    const { ctx, page } = await connexion(browser, 'AUDIT');
+    await photo(page, '09_audit_journal.png');
+    await etape('historique', async () => { await menu(page, 'Historique'); await photo(page, '16_audit_historique.png'); });
+    await ctx.close();
+  });
 
   await etape('ADMIN', async () => {
     const { ctx, page } = await connexion(browser, 'ADMIN');
